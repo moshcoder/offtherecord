@@ -6,7 +6,7 @@
  *       ring Anthony (or a signed-up guest) into a recorded room; the host dials in on pickup
  *   otr open [--topic "..."] [--variant ...]
  *       put the host in the room first, holding it 20 min for anyone who dials in
- *   otr cohosts [--topic "..."] [--variant ...] [--guest <id>]
+ *   otr cohosts [--topic "..."] [--variant ...] [--guest <id>] [--voice-engine c0mpute|kokoro]
  *       riotcoder AND cha0spunk interview the guest, each in its own voice off
  *       c0mpute (no ElevenLabs). Run this where agent-phone lives: it rings the
  *       guest and puts both co-host legs on the line.
@@ -62,6 +62,13 @@ try {
      * hosts, in which voice, with what brief — and hands it over.
      */
     case 'cohosts': {
+      // Where the hosts' audio is made. c0mpute (the default) renders each line
+      // on our own speech gateway; kokoro has Telnyx render the same Kokoro
+      // voices, for when the gateway is too loaded to keep up with a live call
+      // (2026-12-02: vienna at load 60 put Kokoro at rtf 2.4 and 502'd half
+      // the lines, which is dead air on a phone).
+      const engine = (flag('voice-engine') ?? 'c0mpute').toLowerCase()
+      if (!['c0mpute', 'kokoro'].includes(engine)) throw new Error(`--voice-engine must be c0mpute or kokoro, not ${engine}.`)
       const phone = process.env.OTR_AGENT_PHONE ?? 'agent-phone'
       if (!Bun.which(phone)) throw new Error(`${phone} is not on PATH: run this where agent-phone is installed, or set OTR_AGENT_PHONE.`)
       // dialIn: start the episode and the recording WITHOUT ringing anyone. The
@@ -89,7 +96,7 @@ try {
           '--interview',
           '--template', 'otr-turn.md',
           '--persona', `${leg.onAir}, ${leg.role} of Off The Record and one of Anthony's own AI agents.`,
-          '--voice-engine', 'c0mpute',
+          '--voice-engine', engine,
           '--max-minutes', String(leg.maxMinutes),
           // Where THIS episode's memory starts. A room keeps its transcript
           // between calls and every episode is recorded in the same one, so
@@ -106,7 +113,7 @@ try {
         Bun.spawn([phone, ...args], {
           stdout: fd,
           stderr: fd,
-          env: { ...process.env, AGENT_PHONE_VOICE_ENGINE: 'c0mpute', AGENT_PHONE_SPEECH_URL: base, AGENT_PHONE_SPEECH_KEY: key! },
+          env: { ...process.env, AGENT_PHONE_VOICE_ENGINE: engine, AGENT_PHONE_SPEECH_URL: base, AGENT_PHONE_SPEECH_KEY: key! },
           // The episode outlives this command.
           stdin: 'ignore',
         }).unref()
