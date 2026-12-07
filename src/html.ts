@@ -63,6 +63,16 @@ form.guest label.check input{width:auto;margin-top:6px}
 form.guest button{font:inherit;justify-self:start;cursor:pointer}
 .hp{position:absolute;left:-9999px}
 .err{border:1px solid var(--accent);border-radius:10px;padding:10px 14px}
+/* the Moshpit ring bar (pit.world/ring), on every page; same rules as pit.world, ad.network and group.call */
+.ring-bar{display:flex;align-items:center;gap:4px 16px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card);font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.ring-bar::-webkit-scrollbar{display:none}
+.ring-bar a,.ring-bar a:visited{margin-left:0;color:var(--muted);text-decoration:none}
+.ring-bar a:hover,.ring-bar a:focus-visible{color:var(--accent);text-decoration:underline}
+.ring-bar .ring-home,.ring-bar .ring-home:visited{color:var(--accent);font-weight:700}
+.ring-bar .ring-sites{display:inline-flex;gap:12px;padding:0 12px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.ring-bar [aria-current="page"],.ring-bar [aria-current="page"]:visited{color:var(--fg)}
+.ring-bar .ring-start,.ring-bar .ring-start:visited{margin-left:auto;color:var(--accent);font-weight:700}
+@media (max-width:640px){.ring-bar .ring-home span{display:none}}
 `
 
 const BEACON = `document.querySelectorAll('audio[data-n]').forEach(function(a){var sent=0;a.addEventListener('timeupdate',function(){if(!a.duration)return;var p=Math.floor(a.currentTime/a.duration*4)*25;if(p>sent){sent=p;navigator.sendBeacon('/api/listen',JSON.stringify({n:+a.dataset.n,pct:p}))}})})`

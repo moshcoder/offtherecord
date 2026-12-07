@@ -54,6 +54,27 @@ test('formats alternate between the two arms under test, least used first', () =
   expect(pickVariant([{ variant: 'deep', n: 1 }, { variant: 'riff', n: 2 }])).toBe('deep')
 })
 
+describe('the page chrome', () => {
+  test('the CSP lets footer badge images load from any https host, and nothing else widens', async () => {
+    const { app } = setup()
+    const csp = (await app.request('/')).headers.get('content-security-policy') ?? ''
+    expect(csp).toContain("img-src 'self' data: https:;")
+    expect(csp).toContain("default-src 'none'")
+    // 'self' for the pit.world relay's same-origin /.pit/proxy.css; scripts stay inline-only.
+    expect(csp).toContain("style-src 'self' 'unsafe-inline';")
+    expect(csp).toContain("script-src 'unsafe-inline';")
+    expect(csp).toContain("connect-src 'self';")
+  })
+
+  test('the page styles the Moshpit ring bar it prints', async () => {
+    const { app } = setup()
+    const html = await (await app.request('/')).text()
+    expect(html).toContain('class="ring-bar"')
+    expect(html).toContain('.ring-bar{display:flex')
+    expect(html).toContain('.ring-bar .ring-sites{')
+  })
+})
+
 describe('an episode, start to finish', () => {
   test('rings the guest, dials the host in with the episode in X- headers, picks up the mp3, waits for publish', async () => {
     const { gc, store, show, req, app } = setup()
